@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بلّغ بلدتي — البلاغات وفرص العمل</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f8fafc;
+      margin: 0;
+      padding: 20px;
+      color: #0f172a;
+    }
+    .container {
+      max-width: 920px;
+      margin: auto;
+    }
+    .topbar {
+      background: #0f766e;
+      color: #fff;
+      padding: 18px 22px;
+      border-radius: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .filter-bar {
+      background: #fff;
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .filter-bar select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .tab-btn.active {
+      background: #0f766e;
+      color: #fff;
+    }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+    }
+    .reward {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .badge.in_progress { background: #dbeafe; color: #1e40af; }
+    .badge.resolved { background: #dcfce7; color: #166534; }
+    .btn-apply {
+      margin-top: 12px;
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-apply:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+    .empty {
+      text-align: center;
+      padding: 36px;
+      background: #fff;
+      border-radius: 12px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <h1>البلاغات وفرص العمل للسكان</h1>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link">+ إرسال بلاغ</a>
+        <a href="admin.html" class="nav-link">لوحة البلدية</a>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <select id="townFilter">
+        <option value="all">جميع البلدات</option>
+      </select>
+    </div>
+
+    <div class="tabs">
+      <button id="tabJobs" class="tab-btn active" onclick="switchTab('jobs')">فرص العمل المتاحة</button>
+      <button id="tabReports" class="tab-btn" onclick="switchTab('reports')">متابعة البلاغات</button>
+    </div>
+
+    <div id="contentArea"><div class="empty">جاري التحميل...</div></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://vdlnutxaqoapojtaaycw.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_eox7gYt_eJzYWp8oAPDEGw_wJYNXjX4";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const townFilter = document.getElementById("townFilter");
+    const contentArea = document.getElementById("contentArea");
+
+    let currentTab = "jobs";
+    let jobsData = [];
+    let reportsData = [];
+
+    const statusLabels = {
+      pending: "قيد الانتظار",
+      in_progress: "قيد المعالجة",
+      resolved: "تم الإصلاح"
+    };
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById("tabJobs").classList.toggle("active", tab === "jobs");
+      document.getElementById("tabReports").classList.toggle("active", tab === "reports");
+      renderContent();
+    }
+
+    async function loadTowns() {
+      const { data } = await sb.from("towns").select("id, name").order("name");
+      if (data) {
+        townFilter.innerHTML = '<option value="all">جميع البلدات</option>' +
+          data.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+      }
+    }
+
+    async function loadAllData() {
+      const [jobsRes, reportsRes] = await Promise.all([
+        sb.from("job_opportunities")
+          .select("id, title, description, reward_amount, status, created_at, town_id, towns(name)")
+          .order("created_at", { ascending: false }),
+        sb.from("reports")
+          .select("id, title, description, status, created_at, town_id, towns(name), services(name)")
+          .order("created_at", { ascending: false })
+      ]);
+
+      jobsData = jobsRes.data || [];
+      reportsData = reportsRes.data || [];
+      renderContent();
+    }
+
+    function renderContent() {
+      const selectedTown = townFilter.value;
+
+      if (currentTab === "jobs") {
+        const filteredJobs = jobsData.filter(j => selectedTown === "all" || j.town_id === selectedTown);
+        if (filteredJobs.length === 0) {
+          contentArea.innerHTML = '<div class="empty">لا توجد فرص عمل مطروحة حالياً لهذه البلدة.</div>';
+          return;
+        }
+        contentArea.innerHTML = filteredJobs.map(j => {
+          const isTaken = j.status !== "open";
+          return `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="reward">المكافأة: ${j.reward_amount} ₪</span>
+                <small style="color:#64748b;">${j.towns?.name || "غير محدد"}</small>
+              </div>
+              <h3 style="margin:10px 0 6px;">${j.title}</h3>
+              <p style="margin:0;color:#475569;font-size:0.92rem;">${j.description || ""}</p>
+              <button class="btn-apply" ${isTaken ? "disabled" : ""} onclick="applyForJob('${j.id}')">
+                ${isTaken ? "تم حجز المهمة" : "تقديم على المهمة"}
+              </button>
+            </div>
+          `;
+        }).join("");
+      } else {
+        const filteredReports = reportsData.filter(r => selectedTown === "all" || r.town_id === selectedTown);
+        if (filteredReports.length === 0) {
+          contentArea.innerHTML = '<div class="empty">لا توجد بلاغات مسجلة حالياً.</div>';
+          return;
+        }
+        contentArea.innerHTML = filteredReports.map(r => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="badge ${r.status}">${statusLabels[r.status] || r.status}</span>
+              <small style="color:#64748b;">${new Date(r.created_at).toLocaleDateString("ar-EG")}</small>
+            </div>
+            <h3 style="margin:8px 0 4px;">${r.title}</h3>
+            <div style="font-size:0.88rem;color:#475569;">
+              <strong>البلدة:</strong> ${r.towns?.name || "غير محدد"} |
+              <strong>التصنيف:</strong> ${r.services?.name || "عام"}
+            </div>
+            ${r.description ? `<p style="margin:8px 0 0;font-size:0.9rem;">${r.description}</p>` : ""}
+          </div>
+        `).join("");
+      }
+    }
+
+    async function applyForJob(jobId) {
+      const applicantName = prompt("أدخل اسمك ورقم هاتفك للتواصل:");
+      if (!applicantName || !applicantName.trim()) return;
+
+      const { error } = await sb
+        .from("job_opportunities")
+        .update({
+          status: "assigned",
+          description: `تم التقديم بواسطة: ${applicantName.trim()}`
+        })
+        .eq("id", jobId);
+
+      if (error) {
+        alert("تعذر إرسال الطلب: " + error.message);
+        return;
+      }
+      alert("تم تسجيل طلبك بنجاح! ستتواصل معك البلدية قريباً.");
+      loadAllData();
+    }
+
+    townFilter.addEventListener("change", renderContent);
+    loadTowns();
+    loadAllData();
+  </script>
+</body>
+</html>
