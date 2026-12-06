@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بلّغ بلدتي — لوحة تحكم البلدية</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      margin: 0;
+      padding: 20px;
+      color: #1e293b;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+    }
+    .topbar {
+      background: #0f766e;
+      color: #fff;
+      padding: 18px 22px;
+      border-radius: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .nav-link {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .filters {
+      background: #fff;
+      padding: 16px;
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .filters select {
+      flex: 1;
+      min-width: 180px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-box {
+      background: #fff;
+      padding: 14px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .stat-box span {
+      display: block;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #0f766e;
+    }
+    .report-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 680px) {
+      .report-card {
+        grid-template-columns: 220px 1fr;
+      }
+    }
+    .report-img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #e2e8f0;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .badge.in_progress { background: #dbeafe; color: #1e40af; }
+    .badge.resolved { background: #dcfce7; color: #166534; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    button, .map-btn {
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .map-btn { background: #e0f2fe; color: #0369a1; }
+    .btn-progress { background: #2563eb; color: #fff; }
+    .btn-resolve { background: #16a34a; color: #fff; }
+    .btn-job { background: #f59e0b; color: #fff; }
+    .empty {
+      text-align: center;
+      padding: 40px;
+      background: #fff;
+      border-radius: 12px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <h1>لوحة تحكم البلدية — إدارة البلاغات</h1>
+      <a href="index.html" class="nav-link">+ إرسال بلاغ جديد</a>
+    </div>
+
+    <div class="filters">
+      <select id="townFilter">
+        <option value="all">جميع البلدات</option>
+      </select>
+      <select id="statusFilter">
+        <option value="all">جميع الحالات</option>
+        <option value="pending">قيد الانتظار (جديد)</option>
+        <option value="in_progress">قيد المعالجة</option>
+        <option value="resolved">تم الإصلاح</option>
+      </select>
+    </div>
+
+    <div class="stats">
+      <div class="stat-box"><span id="countTotal">0</span>إجمالي البلاغات</div>
+      <div class="stat-box"><span id="countPending">0</span>قيد الانتظار</div>
+      <div class="stat-box"><span id="countProgress">0</span>قيد المعالجة</div>
+      <div class="stat-box"><span id="countResolved">0</span>تم الإصلاح</div>
+    </div>
+
+    <div id="reportsList"><div class="empty">جاري تحميل البلاغات...</div></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://vdlnutxaqoapojtaaycw.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_eox7gYt_eJzYWp8oAPDEGw_wJYNXjX4";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const townFilter = document.getElementById("townFilter");
+    const statusFilter = document.getElementById("statusFilter");
+    const reportsList = document.getElementById("reportsList");
+
+    let allReports = [];
+
+    const statusLabels = {
+      pending: "قيد الانتظار",
+      in_progress: "قيد المعالجة",
+      resolved: "تم الإصلاح"
+    };
+
+    async function loadTowns() {
+      const { data } = await sb.from("towns").select("id, name").order("name");
+      if (data) {
+        townFilter.innerHTML = '<option value="all">جميع البلدات</option>' +
+          data.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+      }
+    }
+
+    async function loadReports() {
+      const { data, error } = await sb
+        .from("reports")
+        .select(`
+          id, title, description, latitude, longitude, address_text, status, created_at, town_id,
+          towns(name),
+          services(name),
+          report_images(image_url, image_type)
+        `)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        reportsList.innerHTML = `<div class="empty">خطأ في تحميل البلاغات: ${error.message}</div>`;
+        return;
+      }
+
+      allReports = data || [];
+      renderReports();
+    }
+
+    function renderReports() {
+      const selectedTown = townFilter.value;
+      const selectedStatus = statusFilter.value;
+
+      const filtered = allReports.filter(r => {
+        const matchTown = selectedTown === "all" || r.town_id === selectedTown;
+        const matchStatus = selectedStatus === "all" || r.status === selectedStatus;
+        return matchTown && matchStatus;
+      });
+
+      document.getElementById("countTotal").textContent = filtered.length;
+      document.getElementById("countPending").textContent = filtered.filter(r => r.status === "pending").length;
+      document.getElementById("countProgress").textContent = filtered.filter(r => r.status === "in_progress").length;
+      document.getElementById("countResolved").textContent = filtered.filter(r => r.status === "resolved").length;
+
+      if (filtered.length === 0) {
+        reportsList.innerHTML = '<div class="empty">لا توجد بلاغات مطابقة للفلتر الحالي.</div>';
+        return;
+      }
+
+      reportsList.innerHTML = filtered.map(r => {
+        const beforeImg = r.report_images?.find(img => img.image_type === "before")?.image_url || "";
+        const mapUrl = `https://www.google.com/maps?q=${r.latitude},${r.longitude}`;
+        const dateStr = new Date(r.created_at).toLocaleString("ar-EG");
+
+        return `
+          <div class="report-card">
+            ${beforeImg
+              ? `<img src="${beforeImg}" class="report-img" alt="صورة البلاغ" />`
+              : `<div class="report-img" style="display:flex;align-items:center;justify-content:center;color:#64748b;">بدون صورة</div>`
+            }
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="badge ${r.status}">${statusLabels[r.status] || r.status}</span>
+                <small style="color:#64748b;">${dateStr}</small>
+              </div>
+              <h3 style="margin:8px 0 4px;">${r.title}</h3>
+              <div style="font-size:0.9rem;color:#475569;margin-bottom:6px;">
+                <strong>البلدة:</strong> ${r.towns?.name || "غير محدد"} |
+                <strong>التصنيف:</strong> ${r.services?.name || "عام"}
+              </div>
+              ${r.address_text ? `<div style="font-size:0.88rem;color:#64748b;"><strong>الموقع:</strong> ${r.address_text}</div>` : ""}
+              ${r.description ? `<p style="margin:8px 0;font-size:0.92rem;">${r.description}</p>` : ""}
+
+              <div class="actions">
+                <a href="${mapUrl}" target="_blank" class="map-btn">فتح على الخريطة</a>
+                ${r.status !== "in_progress" ? `<button class="btn-progress" onclick="updateStatus('${r.id}', 'in_progress')">بدء المعالجة</button>` : ""}
+                ${r.status !== "resolved" ? `<button class="btn-resolve" onclick="updateStatus('${r.id}', 'resolved')">تم الإصلاح ✓</button>` : ""}
+                <button class="btn-job" onclick="publishJob('${r.id}', '${r.town_id}', '${r.title.replace(/'/g, "")}')">طرح كفرصة عمل</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function updateStatus(reportId, newStatus) {
+      const { error } = await sb
+        .from("reports")
+        .update({ status: newStatus })
+        .eq("id", reportId);
+
+      if (error) {
+        alert("تعذر تحديث الحالة: " + error.message);
+        return;
+      }
+      loadReports();
+    }
+
+    async function publishJob(reportId, townId, reportTitle) {
+      const rewardStr = prompt(`أدخل قيمة المكافأة المالية (بالشيكل) لتنفيذ مهمة: "${reportTitle}"`, "150");
+      if (!rewardStr) return;
+
+      const reward = parseFloat(rewardStr);
+      if (isNaN(reward) || reward <= 0) {
+        alert("يرجى إدخال مبلغ صحيح.");
+        return;
+      }
+
+      const { error } = await sb
+        .from("job_opportunities")
+        .insert([{
+          report_id: reportId,
+          town_id: townId,
+          title: "مهمة إصلاح: " + reportTitle,
+          description: "مطلوب تنفيذ المعالجة الميدانية لهذا البلاغ بالتنسيق مع البلدية.",
+          reward_amount: reward,
+          status: "open"
+        }]);
+
+      if (error) {
+        alert("تعذر نشر فرصة العمل: " + error.message);
+        return;
+      }
+      alert("تم نشر فرصة العمل للسكان بنجاح!");
+    }
+
+    townFilter.addEventListener("change", renderReports);
+    statusFilter.addEventListener("change", renderReports);
+
+    // تحديث فوري عند وصول أي بلاغ جديد
+    sb.channel("reports-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "reports" }, () => {
+        loadReports();
+      })
+      .subscribe();
+
+    loadTowns();
+    loadReports();
+  </script>
+</body>
+</html>
