@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بلّغ بلدتي — إرسال بلاغ</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 20px;
+      color: #1f2937;
+    }
+    .card {
+      max-width: 540px;
+      margin: auto;
+      background: #fff;
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.5rem;
+      color: #0f766e;
+    }
+    label {
+      display: block;
+      margin-top: 14px;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    input, select, textarea, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+    }
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .gps-btn {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
+      font-weight: 600;
+      cursor: pointer;
+      width: auto;
+      white-space: nowrap;
+    }
+    .submit-btn {
+      margin-top: 20px;
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 13px;
+    }
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .status {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status.ok {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .status.err {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .preview {
+      margin-top: 10px;
+      max-width: 100%;
+      border-radius: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>بلّغ بلدتي — إرسال بلاغ</h1>
+    <p style="margin-top: 4px; color: #64748b; font-size: 0.9rem;">
+      صوّر المشكلة وأرسل موقعها لتصل مباشرة إلى الجهة المختصة.
+    </p>
+
+    <form id="reportForm">
+      <label for="townSelect">البلدة</label>
+      <select id="townSelect" required>
+        <option value="">جاري تحميل البلدات...</option>
+      </select>
+
+      <label for="categorySelect">تصنيف المشكلة</label>
+      <select id="categorySelect" required>
+        <option value="">جاري تحميل التصنيفات...</option>
+      </select>
+
+      <label for="titleInput">عنوان مختصر للمشكلة</label>
+      <input id="titleInput" type="text" placeholder="مثال: حفرة عميقة قرب دوار العين" required />
+
+      <label for="descInput">وصف المشكلة (اختياري)</label>
+      <textarea id="descInput" placeholder="أضف أي تفاصيل تساعد في معالجة المشكلة..."></textarea>
+
+      <label>الموقع الجغرافي (GPS)</label>
+      <div class="row">
+        <input id="latInput" type="number" step="any" placeholder="خط العرض (Lat)" required />
+        <input id="lngInput" type="number" step="any" placeholder="خط الطول (Lng)" required />
+        <button type="button" id="gpsBtn" class="gps-btn">تحديد موقعي</button>
+      </div>
+
+      <label for="addressInput">اسم الشارع أو المعلم القريب (اختياري)</label>
+      <input id="addressInput" type="text" placeholder="مثال: شارع بولس السادس" />
+
+      <label for="photoInput">صورة المشكلة (كاميرا أو معرض الصور)</label>
+      <input id="photoInput" type="file" accept="image/*" capture="environment" required />
+      <img id="photoPreview" class="preview" alt="معاينة الصورة" />
+
+      <button type="submit" id="submitBtn" class="submit-btn">إرسال البلاغ</button>
+    </form>
+
+    <div id="statusBox" class="status"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://vdlnutxaqoapojtaaycw.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_eox7gYt_eJzYWp8oAPDEGw_wJYNXjX4";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const townSelect = document.getElementById("townSelect");
+    const categorySelect = document.getElementById("categorySelect");
+    const latInput = document.getElementById("latInput");
+    const lngInput = document.getElementById("lngInput");
+    const gpsBtn = document.getElementById("gpsBtn");
+    const photoInput = document.getElementById("photoInput");
+    const photoPreview = document.getElementById("photoPreview");
+    const reportForm = document.getElementById("reportForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusBox = document.getElementById("statusBox");
+
+    function showStatus(msg, isError = false) {
+      statusBox.textContent = msg;
+      statusBox.className = "status " + (isError ? "err" : "ok");
+    }
+
+    async function loadOptions() {
+      const [{ data: towns, error: tErr }, { data: services, error: sErr }] = await Promise.all([
+        sb.from("towns").select("id, name").order("name"),
+        sb.from("services").select("id, name").eq("is_active", true).order("name")
+      ]);
+
+      if (tErr || sErr) {
+        showStatus("تعذر تحميل البلدات أو التصنيفات. تحقق من صلاحيات الجداول في Supabase.", true);
+        return;
+      }
+
+      townSelect.innerHTML = '<option value="">اختر البلدة</option>' +
+        towns.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+
+      categorySelect.innerHTML = '<option value="">اختر التصنيف</option>' +
+        services.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+    }
+
+    gpsBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showStatus("المتصفح لا يدعم تحديد الموقع GPS.", true);
+        return;
+      }
+      gpsBtn.textContent = "جاري التحديد...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          latInput.value = pos.coords.latitude.toFixed(6);
+          lngInput.value = pos.coords.longitude.toFixed(6);
+          gpsBtn.textContent = "تم التحديد ✓";
+        },
+        () => {
+          gpsBtn.textContent = "تحديد موقعي";
+          showStatus("يرجى السماح بالوصول إلى الموقع أو إدخال الإحداثيات يدوياً.", true);
+        },
+        { enableHighAccuracy: true }
+      );
+    });
+
+    photoInput.addEventListener("change", () => {
+      const file = photoInput.files[0];
+      if (!file) return;
+      photoPreview.src = URL.createObjectURL(file);
+      photoPreview.style.display = "block";
+    });
+
+    reportForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جاري الإرسال...";
+
+      try {
+        const file = photoInput.files[0];
+        const ext = file.name.split(".").pop() || "jpg";
+        const filePath = `reports/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+
+        const { error: uploadError } = await sb.storage
+          .from("report-images")
+          .upload(filePath, file, { upsert: false });
+
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrlData } = sb.storage
+          .from("report-images")
+          .getPublicUrl(filePath);
+
+        const { data: userData } = await sb.auth.getUser();
+        const userId = userData?.user?.id || null;
+
+        const { data: reportRow, error: reportError } = await sb
+          .from("reports")
+          .insert([{
+            town_id: townSelect.value,
+            user_id: userId,
+            category_id: categorySelect.value,
+            title: document.getElementById("titleInput").value.trim(),
+            description: document.getElementById("descInput").value.trim() || null,
+            latitude: parseFloat(latInput.value),
+            longitude: parseFloat(lngInput.value),
+            address_text: document.getElementById("addressInput").value.trim() || null,
+            status: "pending"
+          }])
+          .select("id")
+          .single();
+
+        if (reportError) throw reportError;
+
+        const { error: imgError } = await sb
+          .from("report_images")
+          .insert([{
+            report_id: reportRow.id,
+            image_url: publicUrlData.publicUrl,
+            image_type: "before",
+            uploaded_by: userId
+          }]);
+
+        if (imgError) throw imgError;
+
+        showStatus("تم إرسال البلاغ ورفع الصورة بنجاح!");
+        reportForm.reset();
+        photoPreview.style.display = "none";
+        gpsBtn.textContent = "تحديد موقعي";
+      } catch (err) {
+        showStatus("حدث خطأ أثناء إرسال البلاغ: " + (err.message || err), true);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "إرسال البلاغ";
+      }
+    });
+
+    loadOptions();
+  </script>
+</body>
+</html>
