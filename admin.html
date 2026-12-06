@@ -172,8 +172,11 @@
 </script>  
   <div class="container">
     <div class="topbar">
-      <h1>لوحة تحكم البلدية — إدارة البلاغات</h1>
-      <a href="index.html" class="nav-link">+ إرسال بلاغ جديد</a>
+      <h1>لوحة تحكم البلدية — إدارة البلاغات والفرص</h1>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="jobs.html" class="nav-link" style="background:#0f766e;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:0.9rem;">صفحة السكان والفرص</a>
+        <a href="index.html" class="nav-link">+ إرسال بلاغ جديد</a>
+      </div>
     </div>
 
     <div class="filters">
@@ -195,6 +198,16 @@
       <div class="stat-box"><span id="countResolved">0</span>تم الإصلاح</div>
     </div>
 
+    <!-- قسم فرص العمل والمتقدمين -->
+    <div style="margin:24px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <h2 style="margin:0;font-size:1.15rem;color:#0f172a;">فرص العمل المطروحة والمتقدمون</h2>
+        <span id="jobsCountBadge" style="background:#0f766e;color:#fff;padding:4px 12px;border-radius:999px;font-size:0.85rem;font-weight:700;">0 فرصة</span>
+      </div>
+      <div id="jobsAdminList"><div class="empty">جاري تحميل فرص العمل...</div></div>
+    </div>
+
+    <h2 style="margin:24px 0 12px;font-size:1.15rem;color:#0f172a;">البلاغات الواردة من السكان</h2>
     <div id="reportsList"><div class="empty">جاري تحميل البلاغات...</div></div>
   </div>
 
@@ -206,13 +219,21 @@
     const townFilter = document.getElementById("townFilter");
     const statusFilter = document.getElementById("statusFilter");
     const reportsList = document.getElementById("reportsList");
+    const jobsAdminList = document.getElementById("jobsAdminList");
 
     let allReports = [];
+    let allJobs = [];
 
     const statusLabels = {
       pending: "قيد الانتظار",
       in_progress: "قيد المعالجة",
       resolved: "تم الإصلاح"
+    };
+
+    const jobStatusLabels = {
+      open: "متاحة للتقديم",
+      assigned: "محجوزة (قيد التنفيذ)",
+      completed: "مكتملة ومغلقة"
     };
 
     async function loadTowns() {
@@ -241,6 +262,123 @@
 
       allReports = data || [];
       renderReports();
+    }
+
+    async function loadJobs() {
+      const { data, error } = await sb
+        .from("job_opportunities")
+        .select(`*, towns(name)`)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        jobsAdminList.innerHTML = `<div class="empty">خطأ في تحميل فرص العمل: ${error.message}</div>`;
+        return;
+      }
+
+      allJobs = data || [];
+      renderJobs();
+    }
+
+    function renderJobs() {
+      const selectedTown = townFilter.value;
+      const filteredJobs = allJobs.filter(j => selectedTown === "all" || j.town_id === selectedTown);
+
+      document.getElementById("jobsCountBadge").textContent = `${filteredJobs.length} فرصة`;
+
+      if (filteredJobs.length === 0) {
+        jobsAdminList.innerHTML = '<div class="empty" style="padding:20px;">لا توجد فرص عمل مطروحة حالياً.</div>';
+        return;
+      }
+
+      jobsAdminList.innerHTML = filteredJobs.map(j => {
+        const applicantName = j.applicant_name || j.worker_name || j.assigned_to_name || "";
+        const applicantPhone = j.applicant_phone || j.worker_phone || j.assigned_to_phone || "";
+        const isAssigned = j.status === "assigned" || Boolean(applicantName || applicantPhone);
+        const isCompleted = j.status === "completed";
+
+        const badgeColor = isCompleted ? "#16a34a" : (isAssigned ? "#d97706" : "#0284c7");
+
+        return `
+          <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <span style="background:${badgeColor};color:#fff;padding:4px 10px;border-radius:999px;font-size:0.8rem;font-weight:700;">
+                ${jobStatusLabels[j.status] || (isAssigned ? "محجوزة" : "متاحة")}
+              </span>
+              <span style="font-weight:700;color:#0f766e;font-size:0.95rem;">المكافأة: ${j.reward_amount} ₪</span>
+            </div>
+
+            <h3 style="margin:4px 0 6px;font-size:1.05rem;color:#0f172a;">${j.title}</h3>
+            <div style="font-size:0.88rem;color:#475569;margin-bottom:10px;">
+              <strong>البلدة:</strong> ${j.towns?.name || "غير محدد"}
+            </div>
+
+            ${(applicantName || applicantPhone) ? `
+              <div style="background:#fef3c7;border:1px solid #fde68a;border-radius:10px;padding:12px;margin-bottom:12px;">
+                <div style="font-weight:700;color:#92400e;margin-bottom:4px;">بيانات المتقدم لتنفيذ المهمة:</div>
+                <div style="font-size:0.92rem;color:#1e293b;"><strong>الاسم:</strong> ${applicantName || "غير مسجل"}</div>
+                <div style="font-size:0.92rem;color:#1e293b;margin-top:2px;">
+                  <strong>الهاتف:</strong> ${applicantPhone ? `<a href="tel:${applicantPhone}" style="color:#0f766e;font-weight:700;text-decoration:none;">${applicantPhone} 📞</a>` : "غير مسجل"}
+                </div>
+              </div>
+            ` : `
+              <div style="font-size:0.86rem;color:#64748b;margin-bottom:10px;">بانتظار تقدّم أحد سكان البلدة...</div>
+            `}
+
+            <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${!isCompleted ? `
+                <button onclick="updateJobStatus('${j.id}', 'completed')" style="background:#16a34a;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;">
+                  إغلاق المهمة (تم التنفيذ) ✓
+                </button>
+              ` : ""}
+              ${(isAssigned || isCompleted) ? `
+                <button onclick="reopenJob('${j.id}')" style="background:#e2e8f0;color:#1e293b;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;">
+                  إعادة فتح الفرصة ↺
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function updateJobStatus(jobId, newStatus) {
+      const { error } = await sb
+        .from("job_opportunities")
+        .update({ status: newStatus })
+        .eq("id", jobId);
+
+      if (error) {
+        alert("تعذر تحديث حالة الفرصة: " + error.message);
+        return;
+      }
+      loadJobs();
+    }
+
+    async function reopenJob(jobId) {
+      if (!confirm("هل تريد إلغاء الحجز وإعادة فتح هذه الفرصة للسكان؟")) return;
+
+      const { error } = await sb
+        .from("job_opportunities")
+        .update({
+          status: "open",
+          applicant_name: null,
+          applicant_phone: null
+        })
+        .eq("id", jobId);
+
+      if (error) {
+        // في حال اختلاف أسماء الأعمدة في قاعدة البيانات، نعيد الحالة إلى open فقط
+        const fallback = await sb
+          .from("job_opportunities")
+          .update({ status: "open" })
+          .eq("id", jobId);
+
+        if (fallback.error) {
+          alert("تعذر إعادة فتح الفرصة: " + fallback.error.message);
+          return;
+        }
+      }
+      loadJobs();
     }
 
     function renderReports() {
@@ -338,20 +476,29 @@
         return;
       }
       alert("تم نشر فرصة العمل للسكان بنجاح!");
+      loadJobs();
     }
 
-    townFilter.addEventListener("change", renderReports);
+    townFilter.addEventListener("change", () => {
+      renderReports();
+      renderJobs();
+    });
     statusFilter.addEventListener("change", renderReports);
 
-    // تحديث فوري عند وصول أي بلاغ جديد
-    sb.channel("reports-live")
+    // تحديث فوري للبلاغات وفرص العمل
+    sb.channel("admin-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "reports" }, () => {
         loadReports();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "job_opportunities" }, () => {
+        loadJobs();
       })
       .subscribe();
 
     loadTowns();
     loadReports();
+    loadJobs();
   </script>
 </body>
-</html>
+</html>   
+  
