@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بلّغ بلدتي — البوابة الرئيسية</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #0f172a;
+    }
+    .wrapper {
+      width: 100%;
+      max-width: 540px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 1.6rem;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .subtitle {
+      margin: 0;
+      font-size: 0.96rem;
+      color: #475569;
+      line-height: 1.5;
+    }
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .choice-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-decoration: none;
+      padding: 18px 16px;
+      border-radius: 14px;
+      border: 1.5px solid #e2e8f0;
+      background: #ffffff;
+      color: inherit;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .choice-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+    }
+    .icon-box {
+      flex-shrink: 0;
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+    }
+    .card-report {
+      border-color: #bae6fd;
+      background: #f0f9ff;
+    }
+    .card-report .icon-box {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .card-jobs {
+      border-color: #99f6e4;
+      background: #f0fdfa;
+    }
+    .card-jobs .icon-box {
+      background: #0f766e;
+      color: #ffffff;
+    }
+    .card-admin {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+    .card-admin .icon-box {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .card-content {
+      flex: 1;
+    }
+    .card-title {
+      margin: 0 0 4px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      color: #475569;
+      line-height: 1.45;
+    }
+    .arrow {
+      font-size: 1.2rem;
+      color: #64748b;
+      font-weight: 700;
+    }
+    .footer-note {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="header">
+      <div class="logo-badge">🏙️</div>
+      <h1>منصة بلّغ بلدتي</h1>
+      <p class="subtitle">اختر الخدمة التي ترغب في القيام بها للمتابعة</p>
+    </div>
+
+    <div class="cards">
+      <a href="report.html" class="choice-card card-report">
+        <div class="icon-box">📸</div>
+        <div class="card-content">
+          <h2 class="card-title">إرسال بلاغ عن مشكلة</h2>
+          <p class="card-desc">صوّر المشكلة في الحي وحدد موقعها لإرسالها مباشرة إلى البلدية.</p>
+        </div>
+        <span class="arrow">←</span>
+      </a>
+
+      <a href="jobs.html" class="choice-card card-jobs">
+        <div class="icon-box">🛠️</div>
+        <div class="card-content">
+          <h2 class="card-title">فحص فرص العمل المتاحة</h2>
+          <p class="card-desc">تصفح مهام الإصلاح المطروحة من البلدية وتقدّم لتنفيذها مقابل مكافأة.</p>
+        </div>
+        <span class="arrow">←</span>
+      </a>
+
+      <a href="admin.html" class="choice-card card-admin">
+        <div class="icon-box">🏛️</div>
+        <div class="card-content">
+          <h2 class="card-title">لوحة تحكم البلدية</h2>
+          <p class="card-desc">إدارة البلاغات الواردة، متابعة المعالجة، وطرح فرص العمل (للموظفين).</p>
+        </div>
+        <span class="arrow">←</span>
+      </a>
+    </div>
+
+    <div class="footer-note">منصة بلّغ بلدتي — نحو أحياء أنظف وأكثر تنظيماً</div>
+  </div>
+</body>
+</html>
