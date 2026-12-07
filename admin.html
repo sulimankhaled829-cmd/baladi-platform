@@ -156,6 +156,24 @@
       cursor: pointer;
       font-weight: 600;
     }
+    .btn-danger-outline {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-danger-solid {
+      background: #991b1b;
+      color: #ffffff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
     .empty {
       background: #ffffff;
       border: 1px dashed #cbd5e1;
@@ -399,6 +417,9 @@
                   إعادة فتح الفرصة ↺
                 </button>
               ` : ""}
+              <button type="button" class="btn-danger-solid" onclick="deleteJob('${j.id}')">
+                حذف الفرصة 🗑️
+              </button>
             </div>
           </div>
         `;
@@ -441,6 +462,26 @@
           return;
         }
       }
+      loadJobs();
+    }
+
+    async function deleteJob(jobId) {
+      if (!confirm("هل أنت متأكد من حذف فرصة العمل هذه نهائياً؟")) return;
+
+      // حذف أي طلبات تقديم مرتبطة بالفرصة أولاً إن وجدت
+      await sb.from("job_applications").delete().eq("job_id", jobId);
+
+      const { error } = await sb
+        .from("job_opportunities")
+        .delete()
+        .eq("id", jobId);
+
+      if (error) {
+        alert("تعذر حذف فرصة العمل: " + error.message);
+        return;
+      }
+
+      alert("تم حذف فرصة العمل بنجاح.");
       loadJobs();
     }
 
@@ -495,7 +536,8 @@
                 ${r.status !== "in_progress" ? `<button type="button" class="btn-progress" onclick="updateStatus('${r.id}', 'in_progress')">بدء المعالجة</button>` : ""}
                 ${r.status !== "resolved" ? `<button type="button" class="btn-resolve" onclick="updateStatus('${r.id}', 'resolved')">تم الإصلاح ✓</button>` : ""}
                 <button type="button" class="btn-job" onclick="publishJob('${r.id}', '${r.town_id}', '${r.title.replace(/'/g, "")}')">طرح كفرصة عمل</button>
-                ${beforeImgId ? `<button type="button" onclick="deleteUploadedImage('${beforeImgId}', '${beforeImg}')" style="background:#dc2626;color:#ffffff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600;">حذف الصورة المرفوعة 🗑️</button>` : ""}
+                ${beforeImgId ? `<button type="button" class="btn-danger-outline" onclick="deleteUploadedImage('${beforeImgId}', '${beforeImg}')">حذف الصورة 🖼️</button>` : ""}
+                <button type="button" class="btn-danger-solid" onclick="deleteReportCompletely('${r.id}')">حذف البلاغ كلياً 🗑️</button>
               </div>
             </div>
           </div>
@@ -516,6 +558,20 @@
       loadReports();
     }
 
+    async function removeFileFromStorage(imageUrl) {
+      try {
+        const urlParts = imageUrl.split("/public/");
+        if (urlParts.length > 1) {
+          const fullPath = urlParts[1];
+          const bucketName = fullPath.split("/")[0];
+          const filePath = fullPath.substring(bucketName.length + 1);
+          await sb.storage.from(bucketName).remove([filePath]);
+        }
+      } catch (err) {
+        console.warn("تعذر حذف الملف من Storage:", err);
+      }
+    }
+
     async function deleteUploadedImage(imageId, imageUrl) {
       if (!confirm("هل أنت متأكد من حذف هذه الصورة المرفوعة نهائياً؟")) return;
 
@@ -529,20 +585,43 @@
         return;
       }
 
-      try {
-        const urlParts = imageUrl.split("/public/");
-        if (urlParts.length > 1) {
-          const fullPath = urlParts[1];
-          const bucketName = fullPath.split("/")[0];
-          const filePath = fullPath.substring(bucketName.length + 1);
-          await sb.storage.from(bucketName).remove([filePath]);
-        }
-      } catch (err) {
-        console.warn("تم حذف السجل، وتعذر حذف الملف من Storage:", err);
-      }
-
+      await removeFileFromStorage(imageUrl);
       alert("تم حذف الصورة المرفوعة بنجاح.");
       loadReports();
+    }
+
+    async function deleteReportCompletely(reportId) {
+      if (!confirm("تحذير: هل أنت متأكد من حذف هذا البلاغ كلياً مع جميع صوره وفرص العمل المرتبطة به؟ لا يمكن التراجع عن هذا الإجراء.")) return;
+
+      // 1. جلب وحذف جميع الصور المرتبطة بالبلاغ من التخزين وقاعدة البيانات
+      const reportObj = allReports.find(r => r.id === reportId);
+      if (reportObj && reportObj.report_images && reportObj.report_images.length > 0) {
+        for (const img of reportObj.report_images) {
+          if (img.image_url) {
+            await removeFileFromStorage(img.image_url);
+          }
+        }
+        await sb.from("report_images").delete().eq("report_id", reportId);
+      }
+
+      // 2. حذف أي تحديثات أو فرص عمل مرتبطة بالبلاغ لتفادي تعارض المفاتيح الأجنبية
+      await sb.from("report_updates").delete().eq("report_id", reportId);
+      await sb.from("job_opportunities").delete().eq("report_id", reportId);
+
+      // 3. حذف البلاغ نفسه
+      const { error } = await sb
+        .from("reports")
+        .delete()
+        .eq("id", reportId);
+
+      if (error) {
+        alert("تعذر حذف البلاغ: " + error.message);
+        return;
+      }
+
+      alert("تم حذف البلاغ وجميع بياناته المرتبطة بنجاح.");
+      loadReports();
+      loadJobs();
     }
 
     async function publishJob(reportId, townId, reportTitle) {
