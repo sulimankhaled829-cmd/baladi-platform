@@ -18,76 +18,78 @@
       margin: auto;
     }
     .topbar {
-      background: #0f766e;
-      color: #fff;
-      padding: 18px 22px;
-      border-radius: 14px;
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 12px;
       margin-bottom: 20px;
     }
-    .topbar h1 {
+    h1 {
       margin: 0;
-      font-size: 1.35rem;
+      font-size: 1.4rem;
+      color: #0f172a;
     }
     .nav-link {
-      background: rgba(255,255,255,0.18);
-      color: #fff;
-      text-decoration: none;
+      background: #0f172a;
+      color: #ffffff;
       padding: 8px 14px;
       border-radius: 8px;
+      text-decoration: none;
       font-size: 0.9rem;
       font-weight: 600;
     }
     .filters {
-      background: #fff;
-      padding: 16px;
-      border-radius: 12px;
       display: flex;
+      gap: 10px;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 20px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      margin-bottom: 18px;
     }
-    .filters select {
-      flex: 1;
-      min-width: 180px;
-      padding: 10px 12px;
+    select {
+      padding: 9px 12px;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
+      background: #ffffff;
       font-size: 0.95rem;
+      min-width: 170px;
     }
     .stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
+    }
+    @media (min-width: 680px) {
+      .stats {
+        grid-template-columns: repeat(4, 1fr);
+      }
     }
     .stat-box {
-      background: #fff;
-      padding: 14px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
       border-radius: 12px;
+      padding: 14px;
       text-align: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      font-size: 0.9rem;
+      color: #475569;
     }
     .stat-box span {
       display: block;
-      font-size: 1.6rem;
+      font-size: 1.5rem;
       font-weight: 800;
-      color: #0f766e;
+      color: #0f172a;
+      margin-bottom: 4px;
     }
     .report-card {
-      background: #fff;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
       border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+      padding: 16px;
+      margin-bottom: 14px;
       display: grid;
       grid-template-columns: 1fr;
       gap: 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
     }
     @media (min-width: 680px) {
       .report-card {
@@ -109,72 +111,136 @@
       font-weight: 700;
     }
     .badge.pending { background: #fef3c7; color: #92400e; }
-    .badge.in_progress { background: #dbeafe; color: #1e40af; }
+    .badge.in_progress { background: #e0f2fe; color: #075985; }
     .badge.resolved { background: #dcfce7; color: #166534; }
     .actions {
       display: flex;
-      flex-wrap: wrap;
       gap: 8px;
-      margin-top: 14px;
+      flex-wrap: wrap;
+      margin-top: 12px;
     }
-    button, .map-btn {
-      padding: 8px 13px;
+    .map-btn {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      padding: 8px 12px;
       border-radius: 8px;
-      border: none;
+      text-decoration: none;
       font-size: 0.88rem;
       font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-block;
     }
-    .map-btn { background: #e0f2fe; color: #0369a1; }
-    .btn-progress { background: #2563eb; color: #fff; }
-    .btn-resolve { background: #16a34a; color: #fff; }
-    .btn-job { background: #f59e0b; color: #fff; }
+    .btn-progress {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-resolve {
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-job {
+      background: #7c3aed;
+      color: #ffffff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
     .empty {
-      text-align: center;
-      padding: 40px;
-      background: #fff;
+      background: #ffffff;
+      border: 1px dashed #cbd5e1;
       border-radius: 12px;
+      padding: 32px;
+      text-align: center;
       color: #64748b;
+    }
+    #adminLockScreen {
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 9999;
+    }
+    .lock-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 380px;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .lock-box input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+      margin: 12px 0;
+    }
+    .lock-box button {
+      width: 100%;
+      padding: 11px;
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
-<!-- شاشة حماية لوحة تحكم البلدية -->
-<div id="adminLockScreen" style="position:fixed;inset:0;background:#0f172a;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,sans-serif;">
-  <div style="background:#ffffff;max-width:380px;width:100%;padding:28px 24px;border-radius:16px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.35);">
-    <h2 style="margin:0 0 8px;color:#0f172a;font-size:1.3rem;">دخول موظفي البلدية</h2>
-    <p style="margin:0 0 18px;color:#64748b;font-size:0.9rem;">أدخل رمز المرور للوصول إلى لوحة التحكم</p>
-    <input id="adminPassInput" type="password" placeholder="رمز المرور" onkeydown="if(event.key==='Enter') checkAdminPass()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:1rem;text-align:center;margin-bottom:12px;" />
-    <button type="button" onclick="checkAdminPass()" style="width:100%;background:#0f766e;color:#ffffff;border:none;padding:12px;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;">دخول</button>
-    <p id="adminPassError" style="color:#dc2626;font-size:0.85rem;margin:10px 0 0;display:none;">رمز المرور غير صحيح، حاول مرة أخرى.</p>
-    <a href="index.html" style="display:inline-block;margin-top:16px;color:#64748b;font-size:0.85rem;text-decoration:none;">← العودة للصفحة الرئيسية</a>
+  <div id="adminLockScreen">
+    <div class="lock-box">
+      <h2 style="margin:0 0 6px;font-size:1.25rem;">دخول موظفي البلدية</h2>
+      <p style="margin:0;color:#64748b;font-size:0.9rem;">أدخل رمز المرور للوصول إلى لوحة التحكم</p>
+      <input type="password" id="adminPassInput" placeholder="رمز المرور" onkeydown="if(event.key==='Enter') checkAdminPass()" />
+      <button type="button" onclick="checkAdminPass()">دخول</button>
+      <div id="adminPassError" style="display:none;color:#dc2626;font-size:0.85rem;margin-top:8px;">رمز المرور غير صحيح.</div>
+    </div>
   </div>
-</div>
 
-<script>
-  const ADMIN_PASSCODE = "baladi2026"; // غيّر كلمة المرور هنا إذا أردت
-
-  if (sessionStorage.getItem("baladi_admin_unlocked") === "1") {
-    document.getElementById("adminLockScreen").style.display = "none";
-  }
-
-  function checkAdminPass() {
-    const input = document.getElementById("adminPassInput").value.trim();
-    if (input === ADMIN_PASSCODE) {
-      sessionStorage.setItem("baladi_admin_unlocked", "1");
-      document.getElementById("adminLockScreen").style.display = "none";
-    } else {
-      document.getElementById("adminPassError").style.display = "block";
+  <script>
+    const ADMIN_PASSCODE = "baladi2026";
+    if (sessionStorage.getItem("baladi_admin_unlocked") === "1") {
+      document.addEventListener("DOMContentLoaded", () => {
+        const lock = document.getElementById("adminLockScreen");
+        if (lock) lock.style.display = "none";
+      });
     }
-  }
-</script>  
+
+    function checkAdminPass() {
+      const input = document.getElementById("adminPassInput").value.trim();
+      if (input === ADMIN_PASSCODE) {
+        sessionStorage.setItem("baladi_admin_unlocked", "1");
+        document.getElementById("adminLockScreen").style.display = "none";
+      } else {
+        document.getElementById("adminPassError").style.display = "block";
+      }
+    }
+  </script>
+
   <div class="container">
     <div class="topbar">
       <h1>لوحة تحكم البلدية — إدارة البلاغات والفرص</h1>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="jobs.html" class="nav-link" style="background:#0f766e;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:0.9rem;">صفحة السكان والفرص</a>
+        <a href="jobs.html" class="nav-link" style="background:#0f766e;">صفحة السكان والفرص</a>
         <a href="index.html" class="nav-link">+ إرسال بلاغ جديد</a>
       </div>
     </div>
@@ -198,7 +264,6 @@
       <div class="stat-box"><span id="countResolved">0</span>تم الإصلاح</div>
     </div>
 
-    <!-- قسم فرص العمل والمتقدمين -->
     <div style="margin:24px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:18px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
         <h2 style="margin:0;font-size:1.15rem;color:#0f172a;">فرص العمل المطروحة والمتقدمون</h2>
@@ -251,7 +316,7 @@
           id, title, description, latitude, longitude, address_text, status, created_at, town_id,
           towns(name),
           services(name),
-          report_images(image_url, image_type)
+          report_images(id, image_url, image_type)
         `)
         .order("created_at", { ascending: false });
 
@@ -295,7 +360,6 @@
         const applicantPhone = j.applicant_phone || j.worker_phone || j.assigned_to_phone || "";
         const isAssigned = j.status === "assigned" || Boolean(applicantName || applicantPhone);
         const isCompleted = j.status === "completed";
-
         const badgeColor = isCompleted ? "#16a34a" : (isAssigned ? "#d97706" : "#0284c7");
 
         return `
@@ -326,12 +390,12 @@
 
             <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;">
               ${!isCompleted ? `
-                <button onclick="updateJobStatus('${j.id}', 'completed')" style="background:#16a34a;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;">
+                <button type="button" onclick="updateJobStatus('${j.id}', 'completed')" style="background:#16a34a;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;">
                   إغلاق المهمة (تم التنفيذ) ✓
                 </button>
               ` : ""}
               ${(isAssigned || isCompleted) ? `
-                <button onclick="reopenJob('${j.id}')" style="background:#e2e8f0;color:#1e293b;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;">
+                <button type="button" onclick="reopenJob('${j.id}')" style="background:#e2e8f0;color:#1e293b;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;">
                   إعادة فتح الفرصة ↺
                 </button>
               ` : ""}
@@ -367,7 +431,6 @@
         .eq("id", jobId);
 
       if (error) {
-        // في حال اختلاف أسماء الأعمدة في قاعدة البيانات، نعيد الحالة إلى open فقط
         const fallback = await sb
           .from("job_opportunities")
           .update({ status: "open" })
@@ -402,7 +465,9 @@
       }
 
       reportsList.innerHTML = filtered.map(r => {
-        const beforeImg = r.report_images?.find(img => img.image_type === "before")?.image_url || "";
+        const beforeImgObj = r.report_images?.find(img => img.image_type === "before");
+        const beforeImg = beforeImgObj?.image_url || "";
+        const beforeImgId = beforeImgObj?.id || "";
         const mapUrl = `https://www.google.com/maps?q=${r.latitude},${r.longitude}`;
         const dateStr = new Date(r.created_at).toLocaleString("ar-EG");
 
@@ -427,9 +492,10 @@
 
               <div class="actions">
                 <a href="${mapUrl}" target="_blank" class="map-btn">فتح على الخريطة</a>
-                ${r.status !== "in_progress" ? `<button class="btn-progress" onclick="updateStatus('${r.id}', 'in_progress')">بدء المعالجة</button>` : ""}
-                ${r.status !== "resolved" ? `<button class="btn-resolve" onclick="updateStatus('${r.id}', 'resolved')">تم الإصلاح ✓</button>` : ""}
-                <button class="btn-job" onclick="publishJob('${r.id}', '${r.town_id}', '${r.title.replace(/'/g, "")}')">طرح كفرصة عمل</button>
+                ${r.status !== "in_progress" ? `<button type="button" class="btn-progress" onclick="updateStatus('${r.id}', 'in_progress')">بدء المعالجة</button>` : ""}
+                ${r.status !== "resolved" ? `<button type="button" class="btn-resolve" onclick="updateStatus('${r.id}', 'resolved')">تم الإصلاح ✓</button>` : ""}
+                <button type="button" class="btn-job" onclick="publishJob('${r.id}', '${r.town_id}', '${r.title.replace(/'/g, "")}')">طرح كفرصة عمل</button>
+                ${beforeImgId ? `<button type="button" onclick="deleteUploadedImage('${beforeImgId}', '${beforeImg}')" style="background:#dc2626;color:#ffffff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600;">حذف الصورة المرفوعة 🗑️</button>` : ""}
               </div>
             </div>
           </div>
@@ -447,6 +513,35 @@
         alert("تعذر تحديث الحالة: " + error.message);
         return;
       }
+      loadReports();
+    }
+
+    async function deleteUploadedImage(imageId, imageUrl) {
+      if (!confirm("هل أنت متأكد من حذف هذه الصورة المرفوعة نهائياً؟")) return;
+
+      const { error } = await sb
+        .from("report_images")
+        .delete()
+        .eq("id", imageId);
+
+      if (error) {
+        alert("تعذر حذف الصورة من قاعدة البيانات: " + error.message);
+        return;
+      }
+
+      try {
+        const urlParts = imageUrl.split("/public/");
+        if (urlParts.length > 1) {
+          const fullPath = urlParts[1];
+          const bucketName = fullPath.split("/")[0];
+          const filePath = fullPath.substring(bucketName.length + 1);
+          await sb.storage.from(bucketName).remove([filePath]);
+        }
+      } catch (err) {
+        console.warn("تم حذف السجل، وتعذر حذف الملف من Storage:", err);
+      }
+
+      alert("تم حذف الصورة المرفوعة بنجاح.");
       loadReports();
     }
 
@@ -485,7 +580,6 @@
     });
     statusFilter.addEventListener("change", renderReports);
 
-    // تحديث فوري للبلاغات وفرص العمل
     sb.channel("admin-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "reports" }, () => {
         loadReports();
@@ -500,5 +594,4 @@
     loadJobs();
   </script>
 </body>
-</html>   
-  
+</html>
